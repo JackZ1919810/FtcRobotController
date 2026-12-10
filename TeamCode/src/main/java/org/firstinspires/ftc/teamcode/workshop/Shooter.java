@@ -74,6 +74,22 @@ public class Shooter {
         return instant(() -> setBlocker(false)).requiring(this);
     }
 
-    // TODO 4: spinUp(double rpm) -> sets the target when it starts; finishes when atSpeed() is true
-    // TODO 5: feedOne() -> open the blocker, wait 250 ms, close it, wait 300 ms
+
+    /** Answer 4: sets the target speed, then finishes once the flywheel is at speed. */
+    public Command spinUp(double rpm) {
+        return Command.build()
+                .setStart(() -> setTargetRpm(rpm))
+                .setDone(this::atSpeed)
+                .requiring(this);
+    }
+
+    /** Answer 5: lets one ball through: open, wait, close, wait. */
+    public Command feedOne() {
+        return sequential(
+                openBlocker(),
+                waitMs(250),     // starting guess: tune on the robot
+                closeBlocker(),
+                waitMs(300)
+        );
+    }
 }

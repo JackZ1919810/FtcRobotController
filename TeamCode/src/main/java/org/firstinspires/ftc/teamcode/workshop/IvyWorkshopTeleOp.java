@@ -13,39 +13,58 @@ import static com.pedropathing.ivy.groups.Groups.*;
  *   A                     spin up               B                   spin down
  *   Y                     shoot three
  *
- * Step 2: TODOs A to E (intake only). Step 3: TODOs F to K (shooter and shoot three).
+ * Solution for Steps 2 and 3. Letters match the TODOs on the ivy-workshop branch.
  */
 @TeleOp(name = "Ivy Workshop", group = "Workshop")
 public class IvyWorkshopTeleOp extends OpMode {
     private Intake intake;
-    // TODO F (Step 3): add a Shooter field
+    private Shooter shooter;                        // F
 
     @Override
     public void init() {
-        // TODO A: clear anything left in the scheduler by the last OpMode
+        Scheduler.reset();   // A: the scheduler is static: clear the last OpMode's commands
         intake = new Intake(hardwareMap);
-        // TODO G (Step 3): create the shooter
+        shooter = new Shooter(hardwareMap);         // G
     }
 
-    // TODO H (Step 3): add start() and schedule shooter.closeBlocker() there. Nothing may move during INIT.
+    @Override
+    public void start() {
+        shooter.closeBlocker().schedule();          // H: nothing moves during INIT
+    }
 
     @Override
     public void loop() {
-        // TODO B: right trigger pressed  -> schedule intake.collect()
-        // TODO C: right trigger released -> schedule intake.stop()
-        // TODO D: left trigger pressed   -> schedule intake.unjam()
-        // TODO I (Step 3): A pressed -> spin up to Shooter.DEFAULT_RPM
-        //                  B pressed -> spin down
-        //                  Y pressed -> shootThree()
+        // 1. Buttons -> schedule commands (one schedule per press)
+        if (gamepad1.rightTriggerWasPressed())  intake.collect().schedule();    // B
+        if (gamepad1.rightTriggerWasReleased()) intake.stop().schedule();       // C
+        if (gamepad1.leftTriggerWasPressed())   intake.unjam().schedule();      // D
+        if (gamepad1.aWasPressed()) shooter.spinUp(Shooter.DEFAULT_RPM).schedule();   // I
+        if (gamepad1.bWasPressed()) shooter.spinDown().schedule();
+        if (gamepad1.yWasPressed()) shootThree().schedule();
 
-        // TODO E: run one step of every scheduled command
+        // 2. Run one step of every scheduled command
+        Scheduler.execute();                        // E
 
+        // 3. Telemetry
+        telemetry.addData("Shooter RPM", "%.0f / %.0f", shooter.getRpm(), shooter.getTargetRpm());
+        telemetry.addData("At speed", shooter.atSpeed());
         telemetry.update();
     }
 
-    // TODO J (Step 3): add stop() and clear the scheduler there too
+    @Override
+    public void stop() {
+        Scheduler.reset();                          // J
+    }
 
-    // TODO K (Step 3): private Command shootThree() -> spin up to Shooter.DEFAULT_RPM, then run feedOne()
-    //                  three times while the intake runs at Intake.FEED_POWER, then spin down.
-    //                  Hint: sequential, deadline, repeat.
+    /** K: spin up, feed three balls while the intake pushes, spin down. */
+    private Command shootThree() {
+        return sequential(
+                shooter.spinUp(Shooter.DEFAULT_RPM),
+                deadline(
+                        repeat(shooter.feedOne(), 3),
+                        intake.run(Intake.FEED_POWER)
+                ),
+                shooter.spinDown()
+        );
+    }
 }

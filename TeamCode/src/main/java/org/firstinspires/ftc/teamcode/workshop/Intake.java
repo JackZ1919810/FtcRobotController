@@ -39,7 +39,6 @@ public class Intake {
 
     // ----- Commands: every call returns a NEW command -----
 
-    // Given. They use your run() from TODO 2, so they show errors until it exists.
     /** Both motors at `power`: feed and outtake. */
     public Command run(double power) {
         return run(power, power);
@@ -50,9 +49,21 @@ public class Intake {
         return run(COLLECT_POWER, 0);
     }
 
-    // TODO 1: stop() -> sets the power to 0 once and finishes right away. Require this intake.
-    // TODO 2: run(double leftPower, double rightPower) -> keeps the motors at these powers until
-    //         something interrupts it, then sets the power to 0. Hint: which part sets power?
-    //         Which part stops it? Does it need setDone?
-    // TODO 3: unjam() -> runs both motors at OUTTAKE_POWER for 150 ms, then stops. Hint: race.
+    /** Answer 1: stops the intake, once, right away. */
+    public Command stop() {
+        return instant(() -> setPower(0)).requiring(this);
+    }
+
+    /** Answer 2: runs at these powers until something interrupts it, then stops. */
+    public Command run(double leftPower, double rightPower) {
+        return Command.build()
+                .setExecute(() -> setPower(leftPower, rightPower))
+                .setEnd(endCondition -> setPower(0))
+                .requiring(this);
+    }
+
+    /** Answer 3: spits out for 150 ms, then stops. */
+    public Command unjam() {
+        return run(OUTTAKE_POWER).raceWith(waitMs(150));
+    }
 }
